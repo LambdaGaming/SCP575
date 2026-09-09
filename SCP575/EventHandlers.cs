@@ -3,76 +3,73 @@ using Exiled.API.Features.Items;
 using Exiled.Events.EventArgs.Player;
 using Exiled.Events.EventArgs.Scp079;
 using MEC;
-using System;
-using System.Collections.Generic;
 
-namespace SCP575
+namespace SCP575;
+
+public class EventHandlers
 {
-	public class EventHandlers
+	private Plugin plugin;
+	private Random rand = new Random();
+	private bool BlackoutActive = false;
+
+	public EventHandlers( Plugin plugin ) => this.plugin = plugin;
+
+	public IEnumerator<float> BlackoutLoop()
 	{
-		private Plugin plugin;
-		private Random rand = new Random();
-		private bool BlackoutActive = false;
-
-		public EventHandlers( Plugin plugin ) => this.plugin = plugin;
-
-		public IEnumerator<float> BlackoutLoop()
+		while ( true )
 		{
-			while ( true )
+			float delay = ( float ) rand.NextDouble() * ( plugin.Config.MaxDelay - plugin.Config.MinDelay ) + plugin.Config.MinDelay;
+			yield return Timing.WaitForSeconds( delay );
+			if ( rand.Next( 100 ) < plugin.Config.BlackoutChance )
 			{
-				float delay = ( float ) rand.NextDouble() * ( plugin.Config.MaxDelay - plugin.Config.MinDelay ) + plugin.Config.MinDelay;
-				yield return Timing.WaitForSeconds( delay );
-				if ( rand.Next( 100 ) < plugin.Config.BlackoutChance )
-				{
-					float duration = ( float ) rand.NextDouble() * ( plugin.Config.MaxDuration - plugin.Config.MinDuration ) + plugin.Config.MinDuration;
-					Exiled.API.Features.Cassie.Message( plugin.Config.BlackoutStartSound );
-					Map.TurnOffAllLights( duration );
-					BlackoutActive = true;
-					Timing.RunCoroutine( AttackLoop(), "575Attack" );
-					yield return Timing.WaitForSeconds( duration );
-					Timing.KillCoroutines( "575Attack" );
-					Exiled.API.Features.Cassie.Message( plugin.Config.BlackoutEndSound );
-					BlackoutActive = false;
-				}
+				float duration = ( float ) rand.NextDouble() * ( plugin.Config.MaxDuration - plugin.Config.MinDuration ) + plugin.Config.MinDuration;
+				Exiled.API.Features.Cassie.Message( plugin.Config.BlackoutStartSound );
+				Map.TurnOffAllLights( duration );
+				BlackoutActive = true;
+				Timing.RunCoroutine( AttackLoop(), "575Attack" );
+				yield return Timing.WaitForSeconds( duration );
+				Timing.KillCoroutines( "575Attack" );
+				Exiled.API.Features.Cassie.Message( plugin.Config.BlackoutEndSound );
+				BlackoutActive = false;
 			}
 		}
+	}
 
-		public IEnumerator<float> AttackLoop()
+	public IEnumerator<float> AttackLoop()
+	{
+		yield return Timing.WaitForSeconds( 5f );
+		while ( true )
 		{
-			yield return Timing.WaitForSeconds( 5f );
-			while ( true )
+			foreach ( Player ply in Player.List )
 			{
-				foreach ( Player ply in Player.List )
-				{
-					bool hasWorkingFlashlight = ply.HasFlashlightModuleEnabled || ( ply.CurrentItem is Flashlight flashlight && flashlight.IsEmittingLight );
-					if ( ply.CurrentRoom.AreLightsOff && ply.IsHuman && !hasWorkingFlashlight )
-						ply.Hurt( plugin.Config.Damage, "SCP-575" );
-					yield return Timing.WaitForSeconds( 5f );
-				}
+				bool hasWorkingFlashlight = ply.HasFlashlightModuleEnabled || ( ply.CurrentItem is Flashlight flashlight && flashlight.IsEmittingLight );
+				if ( ply.CurrentRoom.AreLightsOff && ply.IsHuman && !hasWorkingFlashlight )
+					ply.Hurt( plugin.Config.Damage, "SCP-575" );
+				yield return Timing.WaitForSeconds( 5f );
 			}
 		}
+	}
 
-		public void OnRoundStart()
-		{
-			Timing.RunCoroutine( BlackoutLoop(), "575Blackout" );
-		}
+	public void OnRoundStart()
+	{
+		Timing.RunCoroutine( BlackoutLoop(), "575Blackout" );
+	}
 
-		public void OnWaitingForPlayers()
-		{
-			Timing.KillCoroutines( "575Blackout" );
-			BlackoutActive = false;
-		}
+	public void OnWaitingForPlayers()
+	{
+		Timing.KillCoroutines( "575Blackout" );
+		BlackoutActive = false;
+	}
 
-		public void OnTriggerTesla( TriggeringTeslaEventArgs ev )
-		{
-			if ( BlackoutActive && plugin.Config.DisableTeslas )
-				ev.IsAllowed = false;
-		}
+	public void OnTriggerTesla( TriggeringTeslaEventArgs ev )
+	{
+		if ( BlackoutActive && plugin.Config.DisableTeslas )
+			ev.IsAllowed = false;
+	}
 
-		public void OnGainExperience( GainingExperienceEventArgs ev )
-		{
-			if ( BlackoutActive && plugin.Config.DisableExperience )
-				ev.IsAllowed = false;
-		}
+	public void OnGainExperience( GainingExperienceEventArgs ev )
+	{
+		if ( BlackoutActive && plugin.Config.DisableExperience )
+			ev.IsAllowed = false;
 	}
 }
