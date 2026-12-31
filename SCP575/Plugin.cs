@@ -1,34 +1,29 @@
-using Exiled.API.Enums;
-using Exiled.API.Features;
-using events = Exiled.Events.Handlers;
+using LabApi.Events.CustomHandlers;
+using LabApi.Features;
+using LabApi.Loader.Features.Plugins;
 
 namespace SCP575;
 
-public class Plugin : Plugin<Config>
+public class SCP575 : Plugin<Config>
 {
-	private EventHandlers EventHandlers;
-	public override Version Version { get; } = new Version( 2, 0, 1 );
-	public override Version RequiredExiledVersion { get; } = new Version( 9, 11, 0 );
+	public override string Name => "SCP-575";
+	public override string Description => "Randomly causes blackouts and spawns SCP-575 throughout the round.";
 	public override string Author { get; } = "OPGman";
-	public override PluginPriority Priority { get; } = PluginPriority.Medium;
+    public override Version Version => new( 3, 0, 0 );
+    public override Version RequiredApiVersion { get; } = new Version( LabApiProperties.CompiledVersion );
 
-	public override void OnEnabled()
+	public static SCP575 Instance = null!;
+	public EventHandlers Events { get; } = new();
+
+	public override void Enable()
 	{
-		base.OnEnabled();
-		EventHandlers = new EventHandlers( this );
-		events.Server.RoundStarted += EventHandlers.OnRoundStart;
-		events.Server.WaitingForPlayers += EventHandlers.OnWaitingForPlayers;
-		events.Player.TriggeringTesla += EventHandlers.OnTriggerTesla;
-		events.Scp079.GainingExperience += EventHandlers.OnGainExperience;
+		Instance = this;
+		CustomHandlersManager.RegisterEventsHandler( Events );
 	}
 
-	public override void OnDisabled()
+	public override void Disable()
 	{
-		base.OnDisabled();
-		events.Server.RoundStarted -= EventHandlers.OnRoundStart;
-		events.Server.WaitingForPlayers -= EventHandlers.OnWaitingForPlayers;
-		events.Player.TriggeringTesla -= EventHandlers.OnTriggerTesla;
-		events.Scp079.GainingExperience -= EventHandlers.OnGainExperience;
-		EventHandlers = null;
+		Instance = null!;
+		CustomHandlersManager.UnregisterEventsHandler( Events );
 	}
 }

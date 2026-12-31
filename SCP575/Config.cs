@@ -1,16 +1,9 @@
 using System.ComponentModel;
-using Exiled.API.Interfaces;
 
 namespace SCP575;
 
-public sealed class Config : IConfig
+public class Config
 {
-	[Description( "Indicates whether the plugin is enabled or not" )]
-	public bool IsEnabled { get; set; } = true;
-
-	[Description( "Whether or not debug messages should be shown in the console." )]
-	public bool Debug { get; set; } = false;
-
 	[Description( "Minimum amount of seconds between each check to activate a blackout." )]
 	public float MinDelay { get; set; } = 300f;
 
